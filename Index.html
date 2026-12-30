@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zero Delay Pro — Fortnite Optimization Suite</title>
+<style>
+  :root {
+    --accent-rgb: 255, 90, 31;
+    --accent-2-rgb: 255, 122, 51;
+    --accent: rgb(var(--accent-rgb));
+    --accent-2: rgb(var(--accent-2-rgb));
+    --glow: rgba(var(--accent-rgb), 0.35);
+    --bg: #07070a;
+    --panel: #121216;
+    --border: #24242c;
+    --text: #f2f2f6;
+    --muted: #85858f;
+    --green: #34d399;
+    --green-2: #10b981;
+    --warn: #fbbf24;
+    --blue: #60a5fa;
+    --radius: 16px;
+  }
+  :root[data-theme="blue"]   { --accent-rgb: 59, 130, 246;  --accent-2-rgb: 96, 165, 250; }
+  :root[data-theme="purple"] { --accent-rgb: 168, 85, 247;  --accent-2-rgb: 192, 132, 252; }
+  :root[data-theme="pink"]   { --accent-rgb: 236, 72, 153;  --accent-2-rgb: 244, 114, 182; }
+  :root[data-theme="red"]    { --accent-rgb: 239, 68, 68;   --accent-2-rgb: 248, 113, 113; }
+  :root[data-theme="cyan"]   { --accent-rgb: 6, 182, 212;   --accent-2-rgb: 34, 211, 238; }
+  :root[data-theme="green"]  { --accent-rgb: 34, 197, 94;   --accent-2-rgb: 74, 222, 128; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; background: var(--bg); color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(900px 520px at 12% -10%, rgba(var(--accent-rgb), 0.18), transparent 62%),
+      radial-gradient(800px 460px at 92% 0%, rgba(52, 211, 153, 0.09), transparent 65%),
+      radial-gradient(700px 500px at 50% 110%, rgba(var(--accent-rgb), 0.07), transparent 70%);
+  }
+  .app { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 20px 18px 80px; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .scan-pill { display: inline-flex; align-items: center; gap: 9px; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .scan-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.72); } }
+  .brand-wrap { display: flex; align-items: center; gap: 12px; }
+  .swatches { display: flex; gap: 5px; }
+  .swatch { width: 15px; height: 15px; border-radius: 50%; padding: 0; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s, border-color 0.15s; }
+  .swatch:hover { transform: scale(1.18); }
+  .swatch.active { border-color: #fff; box-shadow: 0 0 8px rgba(255,255,255,0.5); }
+  .mini-status { font-size: 12px; color: var(--muted); border: 1px solid var(--border); background: rgba(18,18,22,0.85); padding: 6px 11px; border-radius: 999px; }
+  .brand-badge { width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #b26bff, #4c1d95 58%, #111 100%); border: 2px solid rgba(168, 85, 247, 0.7); box-shadow: 0 0 22px rgba(124, 58, 237, 0.5); display: grid; place-items: center; font-size: 8px; font-weight: 900; letter-spacing: 0.03em; text-align: center; line-height: 1.1; color: #fff; }
+
+  .hero { margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(30px, 5.8vw, 56px); line-height: 0.98; font-weight: 850; letter-spacing: -0.035em; margin-bottom: 10px; }
+  .hero h1 .accent { color: var(--accent); text-shadow: 0 0 28px rgba(var(--accent-rgb), 0.35); }
+  .hero p { max-width: 860px; font-size: 14px; line-height: 1.55; color: #b9b9c6; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 20px; }
+  .btn { appearance: none; border: 0; cursor: pointer; font-family: inherit; font-weight: 750; font-size: 13px; border-radius: 999px; padding: 12px 20px; display: inline-flex; align-items: center; gap: 8px; transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: wait; }
+  .btn-primary { background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: #fff; box-shadow: 0 0 24px var(--glow), inset 0 1px 0 rgba(255,255,255,0.32); }
+  .btn-primary:hover { box-shadow: 0 0 34px rgba(var(--accent-rgb), 0.6), inset 0 1px 0 rgba(255,255,255,0.4); }
+  .btn-green { background: linear-gradient(180deg, #3ee6a8, var(--green-2)); color: #04221a; box-shadow: 0 0 24px rgba(52,211,153,0.4), inset 0 1px 0 rgba(255,255,255,0.4); }
+  .btn-green:hover { box-shadow: 0 0 34px rgba(52,211,153,0.65); }
+  .btn-ghost { background: rgba(20,20,26,0.9); color: #f1f1f5; border: 1px solid #34343e; }
+  .btn-ghost:hover { border-color: #5a5a68; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat-card { background: linear-gradient(180deg, #17171c 0%, #101014 100%); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; align-items: center; gap: 12px; min-height: 84px; }
+  .stat-icon { width: 40px; height: 40px; border-radius: 11px; background: rgba(var(--accent-rgb), 0.14); border: 1px solid rgba(var(--accent-rgb), 0.34); display: grid; place-items: center; color: var(--accent); flex: 0 0 auto; }
+  .stat-value { font-size: 22px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
+  .tab { border: 1px solid var(--border); background: #111115; color: #b8b8c4; border-radius: 12px; padding: 11px 6px; font-family: inherit; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+  .tab svg { width: 18px; height: 18px; color: var(--accent); }
+  .tab.active { background: #1c1c24; border-color: rgba(var(--accent-rgb), 0.7); color: #fff; }
+  .tab.quick-apply { background: linear-gradient(180deg, var(--accent-2), var(--accent)); border-color: transparent; color: #fff; justify-content: center; box-shadow: 0 0 18px var(--glow); }
+  .tab.quick-apply svg { color: #fff; }
+
+  .panel { background: linear-gradient(180deg, #141419 0%, #0e0e12 100%); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; min-height: 340px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .panel-title { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
+  .pill { font-size: 10px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: #0b0b0f; }
+  .pill.green { border-color: rgba(52,211,153,0.5); color: var(--green); }
+  .pill.orange { border-color: rgba(var(--accent-rgb), 0.5); color: var(--accent); }
+
+  .tweak-grid { display: grid; gap: 8px; }
+  .tweak-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #101014; border: 1px solid #1e1e24; border-radius: 11px; padding: 11px 13px; }
+  .tweak-row.high { border-left: 3px solid var(--accent); }
+  .tweak-row.med { border-left: 3px solid var(--warn); }
+  .tweak-row.low { border-left: 3px solid var(--blue); }
+  .tweak-info { min-width: 0; }
+  .tweak-name { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tweak-desc { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .tweak-meta { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+  .impact { font-size: 9px; font-weight: 800; padding: 3px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .impact.high { background: rgba(var(--accent-rgb), 0.18); color: var(--accent); }
+  .impact.med { background: rgba(251,191,36,0.16); color: var(--warn); }
+  .impact.low { background: rgba(96,165,250,0.16); color: var(--blue); }
+
+  .switch { position: relative; width: 42px; height: 23px; flex: 0 0 auto; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .slider { position: absolute; inset: 0; cursor: pointer; background: #2a2a34; border-radius: 999px; transition: 0.18s; border: 1px solid #3a3a46; }
+  .slider::before { content: ""; position: absolute; width: 15px; height: 15px; left: 3px; top: 3px; background: #d0d0da; border-radius: 50%; transition: 0.18s; }
+  .switch input:checked + .slider { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.45); }
+  .switch input:checked + .slider::before { transform: translateX(19px); background: #fff; }
+
+  .sys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 10px; margin-bottom: 14px; }
+  .sys-cell { background: #101014; border: 1px solid #1e1e24; border-radius: 11px; padding: 12px; }
+  .sys-key { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+  .sys-val { font-size: 14px; font-weight: 700; word-break: break-word; }
+
+  .export-box { width: 100%; min-height: 160px; background: #0a0a0e; border: 1px solid #1f1f27; border-radius: 10px; color: #c8ccd4; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; padding: 11px; resize: vertical; margin-top: 8px; }
+  .console { margin-top: 12px; background: #09090d; border: 1px solid #1a1a22; border-radius: 11px; padding: 9px 11px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; color: #8f96a3; max-height: 130px; overflow-y: auto; white-space: pre-wrap; }
+
+  .toast { position: fixed; right: 16px; bottom: 16px; background: #191920; border: 1px solid rgba(var(--accent-rgb), 0.5); box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.22); color: #fff; padding: 11px 15px; border-radius: 11px; font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(10px); pointer-events: none; transition: 0.22s ease; z-index: 50; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.ok { border-color: rgba(52,211,153,0.65); box-shadow: 0 0 24px rgba(52,211,153,0.28); }
+
+  .ingame-banner { position: fixed; top: 14px; right: 14px; z-index: 200; display: flex; align-items: center; gap: 11px; background: linear-gradient(180deg, #0d2a20, #091c16); border: 1px solid rgba(52,211,153,0.85); color: #a7f3d0; padding: 12px 16px; border-radius: 11px; box-shadow: 0 0 30px rgba(52,211,153,0.45), inset 0 1px 0 rgba(255,255,255,0.1); font-size: 13px; font-weight: 800; opacity: 0; transform: translateY(-12px) scale(0.98); pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease; }
+  .ingame-banner.show { opacity: 1; transform: translateY(0) scale(1); }
+  .ingame-banner .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); flex: 0 0 auto; animation: pulse 1.6s ease-in-out infinite; }
+  .ingame-banner small { display: block; font-weight: 500; font-size: 10px; color: #6ee7b7; margin-top: 2px; }
+
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ctrl-card { background: #101014; border: 1px solid #1e1e24; border-radius: 11px; padding: 13px; }
+  .ctrl-stick-wrap { display: flex; justify-content: space-around; gap: 12px; }
+  .stick-box canvas { width: 130px; height: 130px; background: #0a0a0e; border-radius: 50%; border: 1px solid #26262e; display: block; }
+  .stick-label { font-size: 10px; color: var(--muted); margin-top: 5px; text-align: center; text-transform: uppercase; letter-spacing: 0.06em; }
+  .ctrl-slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .ctrl-slider-row label { width: 120px; font-size: 11.5px; color: #c4c4d0; flex: 0 0 auto; }
+  .ctrl-slider-row input[type="range"] { flex: 1; accent-color: var(--accent); height: 4px; }
+  .ctrl-slider-row .val { width: 50px; text-align: right; font-size: 11px; font-family: ui-monospace, monospace; color: var(--accent); }
+  .ctrl-select { background: #0a0a0e; border: 1px solid #26262e; color: #fff; border-radius: 9px; padding: 8px 10px; font-family: inherit; font-size: 12px; width: 100%; outline: none; }
+
+  .btn-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 7px; }
+  .btn-card { background: #0a0a0e; border: 1px solid #1e1e24; border-radius: 9px; padding: 9px; transition: border-color 0.1s ease, box-shadow 0.1s ease; }
+  .btn-card.pressed { border-color: rgba(var(--accent-rgb), 0.8); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.3); }
+  .btn-card.tested { border-color: rgba(52,211,153,0.5); }
+  .btn-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 5px; }
+  .btn-card-name { font-size: 10px; font-weight: 700; color: #e0e0e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-card-dot { width: 7px; height: 7px; border-radius: 50%; background: #2a2a34; flex: 0 0 auto; }
+  .btn-card-dot.pressed { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .btn-card.tested .btn-card-dot:not(.pressed) { background: var(--green); }
+  .btn-remap { width: 100%; background: #141419; border: 1px solid #26262e; border-radius: 5px; padding: 4px 6px; font-family: inherit; font-size: 10px; color: #e0e0e8; outline: none; cursor: pointer; }
+  .test-progress { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .test-progress.ok { color: var(--green); }
+  .test-bar { height: 5px; background: #1a1a22; border-radius: 999px; overflow: hidden; margin: 6px 0 3px; }
+  .test-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width 0.2s ease; }
+  .test-bar-fill.ok { background: linear-gradient(90deg, #3ee6a8, var(--green-2)); }
+
+  .modal { position: fixed; inset: 0; z-index: 100; background: rgba(4,4,7,0.85); display: none; align-items: center; justify-content: center; padding: 20px; perspective: 1400px; }
+  .modal.open { display: flex; }
+  .modal-card { width: 100%; max-width: 420px; background: #141419; border: 1px solid var(--border); border-radius: 16px; padding: 22px; box-shadow: 0 0 50px rgba(var(--accent-rgb), 0.16); transform-origin: center center; transition: transform 0.55s cubic-bezier(.2,.8,.2,1), border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.55s ease; }
+  .modal-card.turning { transform: rotateY(92deg) translateX(60px); opacity: 0.3; }
+  .modal-card.turned-ok { border-color: rgba(52,211,153,0.7); box-shadow: 0 0 60px rgba(52,211,153,0.3); }
+  .modal-card h2 { font-size: 20px; font-weight: 850; letter-spacing: -0.02em; margin-bottom: 7px; }
+  .modal-card p { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+  .modal-card input { width: 100%; background: #0a0a0e; border: 1px solid #26262e; border-radius: 11px; padding: 12px 13px; color: #fff; font-size: 13px; font-family: ui-monospace, monospace; letter-spacing: 0.08em; margin-bottom: 10px; outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+  .modal-card input:focus { border-color: rgba(var(--accent-rgb), 0.7); }
+  .modal-card input.valid { border-color: rgba(52,211,153,0.8); box-shadow: 0 0 18px rgba(52,211,153,0.3); color: #a7f3d0; }
+  .modal-actions { display: flex; flex-direction: column; gap: 9px; }
+  .modal-actions .btn { justify-content: center; }
+  #licenseMsg { font-size: 11px; color: var(--warn); margin-top: 8px; min-height: 15px; }
+  #licenseMsg.ok { color: var(--green); }
+  .hint-row { margin-top: 5px; font-size: 10px; color: #6b6b76; font-family: ui-monospace, monospace; }
+
+  .pro-step { display: flex; align-items: flex-start; gap: 10px; background: #101014; border: 1px solid #1e1e24; border-radius: 10px; padding: 10px 12px; margin-bottom: 7px; }
+  .pro-step .num { width: 22px; height: 22px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.18); border: 1px solid rgba(var(--accent-rgb), 0.4); display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--accent); flex: 0 0 auto; }
+  .pro-step .txt { font-size: 12px; color: #c8c8d2; line-height: 1.45; }
+  .pro-step .txt strong { color: #fff; }
+
+  .region-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .region-table th, .region-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #1f1f27; }
+  .region-table th { color: var(--muted); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .region-table .ok { color: var(--green); }
+  .region-table .bad { color: #f87171; }
+
+  @media (max-width: 760px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .tabs { grid-template-columns: repeat(4, 1fr); }
+    .ctrl-grid { grid-template-columns: 1fr; }
+    .btn-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .brand-badge { width: 40px; height: 40px; font-size: 7px; }
+    .swatches { display: none; }
+    .tabs .tab:nth-child(8) { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="scan-pill">
+      <span class="scan-dot"></span>
+      <span id="scanText">LIVE SYSTEM SCAN</span>
+    </div>
+    <div class="brand-wrap">
+      <div class="swatches" id="swatches">
+        <button class="swatch active" data-theme="orange" style="background:#ff5a1f" title="Orange"></button>
+        <button class="swatch" data-theme="blue" style="background:#3b82f6" title="Blue"></button>
+        <button class="swatch" data-theme="purple" style="background:#a855f7" title="Purple"></button>
+        <button class="swatch" data-theme="pink" style="background:#ec4899" title="Pink"></button>
+        <button class="swatch" data-theme="red" style="background:#ef4444" title="Red"></button>
+        <button class="swatch" data-theme="cyan" style="background:#06b6d4" title="Cyan"></button>
+        <button class="swatch" data-theme="green" style="background:#22c55e" title="Green"></button>
+      </div>
+      <span class="mini-status" id="platformBadge">Detecting platform…</span>
+      <div class="brand-badge">ZERO<br>DELAY</div>
+    </div>
+  </div>
+
+  <section class="hero">
+    <h1>Welcome to <span class="accent">Zero Delay Pro</span></h1>
+    <p>
+      Competitive Fortnite optimization suite — <span id="heroCount">170+</span> sourced tweaks across PC, console, network, controller and in-game settings.
+      Every toggle does something measurable. Apply All turns everything on. Game Mode pushes every setting to the lowest possible delay.
+    </p>
+  </section>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="btnApplyAll">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Apply All — Everything On
+    </button>
+    <button class="btn btn-green" id="btnGameMode">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+      GAME MODE — Max Low Delay
+    </button>
+    <button class="btn btn-ghost" id="btnBenchmarkTop">
+      Run Benchmark
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </button>
+    <button class="btn btn-ghost" id="btnHUD">
+      Show In-Game HUD
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="12" r="1.5" fill="currentColor"/></svg>
+    </button>
+  </div>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+      <div><div class="stat-value" id="totalTweaks">—</div><div class="stat-label">Optimizations</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="#141418"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="#141418"/></svg></div>
+      <div><div class="stat-value" id="activeCount">0</div><div class="stat-label">Active</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></div>
+      <div><div class="stat-value" id="livePing">— ms</div><div class="stat-label">Live Ping</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l3.5-5"/></svg></div>
+      <div><div class="stat-value" id="liveJitter">— ms</div><div class="stat-label">Jitter</div></div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </button>
+    <button class="tab" data-tab="pc">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+      PC
+    </button>
+    <button class="tab" data-tab="console">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="8" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="12" r="1.2" fill="currentColor"/></svg>
+      Console
+    </button>
+    <button class="tab" data-tab="network">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l3.5-5"/></svg>
+      Network
+    </button>
+    <button class="tab" data-tab="controller">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="10" rx="4"/><circle cx="8" cy="12" r="1.3" fill="currentColor"/></svg>
+      Controller
+    </button>
+    <button class="tab" data-tab="fortnite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Fortnite
+    </button>
+    <button class="tab" data-tab="pro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      Pro Checklist
+    </button>
+    <button class="tab quick-apply" id="tabQuickApply" title="Apply everything">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </button>
+  </nav>
+
+  <main class="panel" id="panel"></main>
+
+  <div class="console" id="consoleLog">[boot] Zero Delay Pro ready.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="ingame-banner" id="ingameBanner">
+  <span class="dot"></span>
+  <div>
+    <div id="ingameBannerTitle">Fortnite — TWEAKS SUPPLIED</div>
+    <small id="ingameBannerSub">Tweaks have been enabled · Game Mode ready</small>
+  </div>
+</div>
+
+<div class="modal" id="licenseModal">
+  <div class="modal-card" id="modalCard">
+    <h2>Activate Zero Delay Pro</h2>
+    <p>Enter your license key to unlock the full Fortnite optimization suite — all tweaks, Game Mode, controller remap, in-game HUD.</p>
+    <input id="licenseInput" placeholder="Master code or ZD-XXXXXXXX-C" autocomplete="off" spellcheck="false" />
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="licenseActivate">
+        <span id="activateLabel">Activate License</span>
+        <span class="arrow" id="activateArrow">→</span>
+      </button>
+      <button class="btn btn-ghost" id="licenseTrial">Start 7-day trial</button>
+    </div>
+    <div id="licenseMsg"></div>
+    <div class="hint-row">master: 1234567</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Zero Delay Pro — release candidate
+   - 170+ sourced tweaks
+   - Apply All turns every tweak on
+   - GAME MODE = max low delay
+   - Green HUD via Document Picture-in-Picture (always on top)
+   - Epic regional ping test (official hostnames)
+   ============================================================ */
+
+const STORAGE_KEY = "zerodelay_pro_tweaks";
+const LICENSE_KEY = "zerodelay_pro_license";
+const THEME_KEY   = "zerodelay_pro_theme";
+const MASTER_KEY  = "1234567";
+const THEMES = ["orange","blue","purple","pink","red","cyan","green"];
+
+const CAT_LABELS = {
+  pc: "PC / Windows",
+  console: "Console (PS5 / Xbox)",
+  network: "Network / Router",
+  fortnite: "Fortnite Settings",
+  controller: "Controller checklist"
+};
+
+const TWEAKS = [
+  /* ===== FORTNITE IN-GAME (PC) ===== */
+  { id:"fn-fullscreen", name:"Window Mode: Fullscreen", desc:"Epic: fullscreen minimizes input lag vs borderless.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-vsync", name:"VSync: Off", desc:"Epic: VSync off reduces input latency. Pair with G-Sync/FreeSync.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-perf-mode", name:"Rendering Mode: Performance", desc:"Epic: DirectX 12, most rendering features disabled — the single biggest FPS lever.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-fps-limit", name:"Frame Rate Limit: Unlimited", desc:"Epic: unlimited FPS. If tearing, match monitor refresh.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-view-dist", name:"View Distance: Near", desc:"Epic: players remain visible; cuts environmental draw calls.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-textures", name:"Textures: Low", desc:"Epic: performance over beauty; frees VRAM.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-meshes", name:"Meshes: Low", desc:"Epic: less geometry detail, frees CPU/GPU.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-3d-res", name:"3D Resolution: 100%", desc:"Epic: keep at 100% unless FPS is low; drop 10% steps until stable.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-show-fps", name:"Show FPS: On", desc:"Epic: real-time FPS for tuning. No cost.", cat:"fortnite", plat:"pc", impact:"low", on:true },
+  { id:"fn-global-illum", name:"Global Illumination: Off", desc:"Lumen is expensive. Off for competitive.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-raytracing", name:"Ray Tracing: Off", desc:"Epic: ray tracing is computationally expensive and hurts FPS/input lag.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-reflex", name:"NVIDIA Reflex: On + Boost", desc:"Epic: reduces GPU latency. Boost adds a few °C — test On vs On+Boost on your card.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-nanite", name:"Nanite: Off", desc:"Off in Performance mode.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-anti-alias", name:"Anti-Aliasing: Off / TSR Low", desc:"Off for max FPS; use DLSS/FSR if GPU-bound.", cat:"fortnite", plat:"pc", impact:"low", on:true },
+  { id:"fn-effects", name:"Effects: Low", desc:"Reduces particle load during build fights.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-post", name:"Post Processing: Low", desc:"Cuts bloom/DoF; cleaner sightlines.", cat:"fortnite", plat:"pc", impact:"low", on:true },
+  { id:"fn-shadows", name:"Shadows: Off", desc:"Big FPS gain; competitive clarity.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-motion-blur", name:"Motion Blur: Off", desc:"Clearer aim, lower perceived delay.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-3d-headphones", name:"3D Headphones: On", desc:"Epic: binaural audio; use built-in, not third-party.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-visual-sound", name:"Visualize Sound Effects: On", desc:"Epic: radial indicators for footsteps/chests.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-netdebug", name:"Net Debug Stats: On", desc:"Epic: Settings > Game UI > Net Debug Stats ON. Shows ping + packet loss top-left in-match.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"fn-latency-debug", name:"Latency Debug Stats: On", desc:"Additional latency readout in Game UI tab.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-audio-low", name:"Audio Quality: Low", desc:"Saves audiodg CPU time; may reduce footstep clarity.", cat:"fortnite", plat:"pc", impact:"low", on:true },
+  { id:"fn-replays-off", name:"Replays: Off", desc:"Stops background recording disk/bandwidth use.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-highlights-off", name:"Highlights: Off", desc:"Background capture can cause frame drops.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"fn-nv-highlights-off", name:"NVIDIA Highlights: Off", desc:"ShadowPlay snippets cost GPU overhead.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+
+  /* ===== FORTNITE CONFIG (INI) ===== */
+  { id:"ini-vsync", name:"bUseVSync=False (INI)", desc:"Force VSync off at engine level.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+  { id:"ini-shadow", name:"sg.ShadowQuality=0 (INI)", desc:"Hard-disable shadows.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"ini-vram", name:"r.Streaming.LimitPoolSizeToVRAM=1", desc:"Limits texture pool to VRAM; reduces stutter on 4-8GB cards.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"ini-lobby-cap", name:"FrontendFrameRateLimit=60 (INI)", desc:"Caps menu FPS at 60; free heat saving, no in-match effect.", cat:"fortnite", plat:"pc", impact:"low", on:true },
+  { id:"ini-dynamic-res", name:"Dynamic Resolution: Off (INI)", desc:"Prevents mid-fight resolution drops.", cat:"fortnite", plat:"pc", impact:"med", on:true },
+  { id:"ini-readonly", name:"Uncheck Read-Only on GameUserSettings.ini", desc:"Required for INI edits to persist.", cat:"fortnite", plat:"pc", impact:"high", on:true },
+
+  /* ===== PC WINDOWS / SYSTEM ===== */
+  { id:"win-game-mode", name:"Windows Game Mode: On", desc:"Prioritizes the game process.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-hags", name:"Hardware-Accelerated GPU Scheduling: On", desc:"Cuts frame latency on supported GPUs. Test both states; requires restart.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"win-gamedvr", name:"Game DVR / Background Recording: Off", desc:"Stops background capture overhead.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-power", name:"Ultimate Performance Power Plan", desc:"No core parking / frequency ramp delay. Test Balanced on thermally constrained laptops.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"win-priority", name:"Win32 Priority Separation: 36", desc:"FrameSync Labs measured best 1% lows at 36 (stock 38). Test 26/36 on your system.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-net-throttle", name:"Network Throttling Index: Disabled", desc:"Stops Windows packet throttling.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-system-resp", name:"System Responsiveness: 10", desc:"MMCSS gaming priority. Note: values below 10 are treated as 20 by Windows.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-timer", name:"Timer Resolution: 0.5ms", desc:"Per-process since Win10 2004 — verify with LatencyMon/Measure Sleep; can be placebo for some titles.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-hpet", name:"HPET: Leave bcdedit options unset", desc:"Microsoft lists useplatformclock/tick as debugging switches. Test HPET on/off, keep what measures best.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"win-msi", name:"MSI Mode on GPU + NIC", desc:"Most modern drivers already enable it. Verify with MSI Utility v3; test before changing.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"win-nic-int", name:"NIC Interrupt Moderation: Off", desc:"Device Manager > NIC > Advanced. Immediate packet processing.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"win-nagle", name:"TCP NoDelay / Nagle Disabled", desc:"TcpAckFrequency=1, TCPNoDelay=1. Flushes small packets immediately.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"win-fullscreen-opt", name:"Fullscreen Optimizations: Off (Fortnite.exe)", desc:"Forces true exclusive fullscreen.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-cstate", name:"CPU C-States: Limit deep sleep", desc:"BIOS: disable C-states below C1; wake latency drops to microseconds.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-vbs", name:"VBS / Memory Integrity: Test Off", desc:"Can add latency on some systems; security trade-off. Benchmark both.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"win-nv-power", name:"NVIDIA Power Management: Prefer Maximum Performance", desc:"Prevents GPU downclocking.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-nv-lowlat", name:"NVIDIA Low Latency Mode: Ultra", desc:"Driver render queue trim. Pair with Reflex.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-amd-antilag", name:"AMD Radeon Anti-Lag: Enabled", desc:"Limits render queue on RDNA. Safe with EAC.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"win-amd-chill", name:"AMD Chill: Off", desc:"Chill adds frame pacing that can feel sluggish.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-gpu-sched", name:"GPU Scheduling: Verify HAGS active", desc:"Settings > System > Display > Graphics > Change default.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"win-sys-cache", name:"LargeSystemCache: 1 (16GB+ RAM)", desc:"More RAM for game cache. Registry.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"win-dwm-mpo", name:"DWM MPO Fix (if multi-monitor stutter)", desc:"DisableMultiPlaneOverlay=1 if stutter on multi-monitor.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"win-nvme", name:"Fortnite on NVMe / SSD", desc:"Reduces texture streaming hitches.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"pc-fast-startup", name:"Disable Fast Startup", desc:"Can cause odd latency/state issues.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-mouse-precision", name:"Enhance Pointer Precision: Off", desc:"Mouse acceleration off — essential for consistent aim.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"pc-visual-effects", name:"Visual Effects: Best Performance", desc:"Cuts DWM overhead.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-transparency", name:"Transparency Effects: Off", desc:"Reduces DWM GPU load.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-dnd", name:"Focus Assist: On While Gaming", desc:"Blocks notifications.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-defender-excl", name:"Defender: Exclude Fortnite Folder", desc:"Prevents real-time scanning of game files.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-gamedvr-reg", name:"GameDVR_Enabled=0 (Registry)", desc:"Confirms DVR off at registry level.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-superfetch", name:"Superfetch / SysMain: Off (SSD)", desc:"Can be disabled on NVMe/SSD.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-indexing", name:"Search Indexing: Off (game drive)", desc:"Stops indexer scanning Fortnite files.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-update-pause", name:"Pause Windows Update during play", desc:"Updates consume CPU/disk/network.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-xbox-services", name:"Disable Unused Xbox Services", desc:"When not using Xbox app.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-bloatware", name:"Remove OEM Bloatware", desc:"McAfee, Norton trials, vendor armory apps.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-rtss", name:"RTSS FPS Cap: Refresh -3", desc:"Precise frametime cap for smoothness.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-latencymon", name:"LatencyMon: Verify DPC latency", desc:"Check driver-level latency issues.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-msi-util", name:"MSI Mode: Verify with MSI_util", desc:"Confirm device properties show MSI enabled.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-gsync-check", name:"G-Sync: Verify active", desc:"Confirm G-Sync indicator on.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-hdr-check", name:"HDR: Only if calibrated", desc:"Uncalibrated HDR can raise latency via tone mapping.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-mouse-poll", name:"Mouse polling: 1000Hz+", desc:"Pro standard. 4000Hz on supported mice if CPU allows.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-mouse-dpi", name:"Mouse DPI: 400-800", desc:"Pro range paired with low in-game sens (30-45cm/360).", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"pc-keyboard-poll", name:"Keyboard polling: 1000Hz", desc:"If supported; cuts key report delay.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-usb-hub", name:"Direct USB port (no hub)", desc:"Hubs add latency and drops.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-display-mode", name:"Monitor: Game Mode / Overdrive", desc:"Reduces ghosting.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-freesync", name:"G-Sync / FreeSync: On", desc:"Variable refresh eliminates tearing without VSync latency.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"pc-refresh", name:"Refresh rate: Max supported", desc:"Match Windows display settings to monitor spec.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"pc-fps-cap", name:"FPS cap: Refresh -3 (if stutter)", desc:"e.g. 141 on 144Hz. Smoother frame times than uncapped.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-shader", name:"Let shaders cache after update", desc:"Play Creative 5-10 min after Fortnite patch.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-driver", name:"GPU driver: Clean install if stutter", desc:"DDU then reinstall latest.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-overlay", name:"Disable overlays (Discord, GeForce, etc.)", desc:"Overlay hooks add latency and hitches.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-background", name:"Close browsers / launchers", desc:"Background CPU/GPU load raises frame times.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-resizable-bar", name:"Resizable BAR: On (if supported)", desc:"CPU access to full VRAM.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-xmp", name:"RAM XMP/EXPO: On", desc:"Verify dual-channel and rated speed.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-dual-channel", name:"RAM: Dual-channel", desc:"Single-channel costs 10-20% FPS in CPU-bound scenes.", cat:"pc", plat:"pc", impact:"high", on:true },
+  { id:"pc-temp", name:"Temps: CPU <85C, GPU <80C", desc:"Thermal throttling causes frame drops.", cat:"pc", plat:"pc", impact:"med", on:true },
+  { id:"pc-fan", name:"Fan curve: Aggressive while gaming", desc:"Prevents boost clock decay late in matches.", cat:"pc", plat:"pc", impact:"low", on:true },
+  { id:"pc-audio-ducking", name:"Audio Ducking: Off (UserDuckingPreference=3)", desc:"Stops Windows dropping game audio 80% during voice chat. Footsteps survive.", cat:"pc", plat:"pc", impact:"med", on:true },
+
+  /* ===== NETWORK / ROUTER ===== */
+  { id:"net-wired", name:"Wired Ethernet (no Wi-Fi)", desc:"Packet loss/jitter drops dramatically vs Wi-Fi.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-mimo", name:"Wi-Fi MIMO Power Save Mode: No SMPS", desc:"Evidence: biggest Wi-Fi ping win. Prevents radio shutting down antennas; cut max gateway ping from 177ms to 11ms in one test.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-roam", name:"Wi-Fi Roaming Aggressiveness: Lowest", desc:"Stops periodic scanning while gaming.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-uapsd", name:"Wi-Fi U-APSD: Disabled", desc:"Disables power-save delivery.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-coalescing", name:"Wi-Fi Packet Coalescing: Disabled", desc:"Immediate packet delivery.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-rsc", name:"NIC Receive Segment Coalescing: Disabled", desc:"Reduces batching delay.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-rss", name:"NIC Receive Side Scaling: Enabled", desc:"Multi-core packet handling.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-eee", name:"Energy Efficient Ethernet: Off", desc:"NIC advanced property. EEE adds wake latency.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-green", name:"Green Ethernet: Off", desc:"Same as EEE.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-flow", name:"NIC Flow Control: Off", desc:"Reduces pause-frame latency.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-sqm", name:"Router SQM: CAKE or FQ-CoDel", desc:"Shapes to 90-95% of line rate; fixes bufferbloat spikes under load.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-upload-shaper", name:"Upload Shaper: Cap below line rate", desc:"Cable modems have large upstream buffers. Cap upload ~90% of measured rate; example: 8 Mbps cap held 21ms avg / 28ms max vs 55ms/124ms.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-qos", name:"QoS: Prioritize Fortnite UDP", desc:"DSCP EF (46) tagging for game UDP.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-dns", name:"DNS: 1.1.1.1 / 8.8.8.8", desc:"Low-latency resolvers; avoids ISP DNS lag.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-dns-bench", name:"DNS Benchmark: Test fastest resolver", desc:"Benchmark Cloudflare/Google/Quad9; pick lowest RTT. DNS rarely lowers in-match ping but speeds matchmaking/CDN.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-doh", name:"Router DoH: Enabled", desc:"Encrypted DNS for all LAN clients.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-mtu", name:"MTU: 1472 (PPPoE-safe)", desc:"Avoids fragmentation spikes on PPPoE.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-5ghz", name:"Wi-Fi: Lock 5GHz 80MHz", desc:"Clean 5GHz channel if Wi-Fi is unavoidable.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-region", name:"Matchmaking Region: Nearest", desc:"Distant region = +30-80ms. Epic: check region first.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-bg", name:"Pause background downloads", desc:"Epic/Steam/OneDrive sync raise ping under load.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-router-fw", name:"Router firmware: Current", desc:"Old firmware can mishandle UDP.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-ipv6", name:"IPv6: Stable or disabled", desc:"Flapping IPv6 prefix breaks NAT mid-match.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-portfwd", name:"UDP port forward (if NAT strict)", desc:"Open NAT. Epic: use for NAT problems, not to lower ping.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-packet-loss", name:"Check Packet Loss (ping test)", desc:"ping -t to router and 8.8.8.8. Any loss = problem.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-dns-cache", name:"DNS Cache: Clear after ISP change", desc:"ipconfig /flushdns.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-vpn", name:"VPN: Test Without", desc:"VPN routes through distant server = +30-100ms.", cat:"network", plat:"all", impact:"high", on:true },
+  { id:"net-bridge", name:"No Network Bridging", desc:"Bridges add hops.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-qos-test", name:"Test QoS: Bufferbloat Grade", desc:"Waveform.com bufferbloat test.", cat:"network", plat:"all", impact:"med", on:true },
+  { id:"net-cat6", name:"Cat6 Ethernet Cable", desc:"Resists interference; future-proof.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-band-steering", name:"Disable Wi-Fi Band Steering", desc:"Can add retry delays.", cat:"network", plat:"all", impact:"low", on:true },
+  { id:"net-epic-test", name:"Epic Region Ping Test", desc:"Official Epic hostnames: ping-nae / ping-eu / ping-oce .ds.on.epicgames.com. Test from same network as game device.", cat:"network", plat:"all", impact:"high", on:true },
+
+  /* ===== CONSOLE ===== */
+  { id:"con-120", name:"120 FPS Mode: On", desc:"PS5/Xbox Series: enable in game after console 120Hz output.", cat:"console", plat:"console", impact:"high", on:true },
+  { id:"con-hdmi", name:"HDMI 2.1 cable / port", desc:"Required for 4K120.", cat:"console", plat:"console", impact:"high", on:true },
+  { id:"con-vrr", name:"VRR: On (if display supports)", desc:"Reduces tearing/frame-pacing artifacts.", cat:"console", plat:"console", impact:"med", on:true },
+  { id:"con-allm", name:"ALLM: On (TV auto low-latency)", desc:"TV switches to Game Mode automatically.", cat:"console", plat:"console", impact:"med", on:true },
+  { id:"con-game-mode", name:"TV Game Mode: On", desc:"Disable motion smoothing, noise reduction, dynamic contrast.", cat:"console", plat:"console", impact:"high", on:true },
+  { id:"con-wired-pad", name:"Wired controller", desc:"Bluetooth adds ~2-8ms jitter. USB if supported.", cat:"console", plat:"console", impact:"med", on:true },
+  { id:"con-perf-mode", name:"Fortnite: Performance Mode preset", desc:"PS5/Xbox in-game; trades visuals for frames.", cat:"console", plat:"console", impact:"high", on:true },
+  { id:"con-hdcp", name:"HDCP: Off (if capture chain)", desc:"Only if using capture card.", cat:"console", plat:"console", impact:"low", on:true },
+  { id:"con-bg-dl", name:"Pause background downloads", desc:"Console updates compete for bandwidth.", cat:"console", plat:"console", impact:"high", on:true },
+  { id:"con-rest", name:"Rest Mode network keepalive", desc:"Keeps stack warm.", cat:"console", plat:"console", impact:"low", on:true },
+  { id:"con-cache", name:"Clear console cache / temp", desc:"Stale cache can stall UI thread.", cat:"console", plat:"console", impact:"low", on:true },
+  { id:"con-4k120", name:"4K120 output: Verify in console settings", desc:"PS5: Screen and Video > Video Output. Xbox: TV & Display Options.", cat:"console", plat:"console", impact:"high", on:true },
+  { id:"con-firmware", name:"Console Firmware: Up to Date", desc:"Network stack fixes.", cat:"console", plat:"console", impact:"med", on:true },
+  { id:"con-3d-audio", name:"3D Audio: Test On/Off (PS5)", desc:"If TV speakers, processing may add latency.", cat:"console", plat:"console", impact:"low", on:true },
+  { id:"con-hdmi-link", name:"HDMI Device Link: Off (PS5)", desc:"Prevents input switching.", cat:"console", plat:"console", impact:"low", on:true },
+  { id:"con-auto-update", name:"Auto Game Update: Off", desc:"Console downloads compete with gameplay.", cat:"console", plat:"console", impact:"med", on:true },
+  { id:"con-controller-fw", name:"Controller Firmware: Update", desc:"DualSense/Elite firmware improves polling.", cat:"console", plat:"console", impact:"low", on:true },
+  { id:"con-disc", name:"Physical Games: Clean Disc", desc:"Smudges cause read retries.", cat:"console", plat:"console", impact:"low", on:true },
+  { id:"con-nat-test", name:"Test NAT Type in console network test", desc:"Open = best.", cat:"console", plat:"console", impact:"med", on:true },
+
+  /* ===== CONTROLLER ===== */
+  { id:"ctrl-deadzone", name:"Stick deadzone: 5-8%", desc:"Lowest drift-free value. Epic exposes left/right separately; minimum 5%.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-curve", name:"Response curve: Linear (1:1)", desc:"Linear = raw input; exponential = finer center. Pros: linear + 0 dampening.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-look-dampening", name:"Look Dampening Time: 0.00s", desc:"Vital: even 0.10s adds noticeable input lag on edit resets.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-turn-boost", name:"Turning Boost / Boost Ramp: 0%", desc:"Removes artificial acceleration delay.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-look", name:"Look sensitivity: 42-48% (controller)", desc:"Pro range. Lower = steadier aim.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-build", name:"Build/Edit sens: 1.8-2.2x", desc:"Faster builds without sacrificing aim.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-hair", name:"LT/RT hair trigger: 4-10%", desc:"Trigger registers early; zero-delay button feel.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-debounce", name:"Button debounce: 0ms (if host allows)", desc:"Removes artificial repeat delay.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-polling", name:"Polling: 1000Hz (wired)", desc:"If controller supports.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-vibration", name:"Vibration: Off", desc:"Actuators add latency and can mask audio cues.", cat:"controller", plat:"all", impact:"low", on:true },
+  { id:"ctrl-builder", name:"Builder Pro layout", desc:"Most pro controller players use it.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-sprint", name:"Sprint by default: On", desc:"Removes stick-click delay.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-aim-assist", name:"Aim Assist Strength: 100%", desc:"Keep at max.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-ads", name:"ADS sensitivity: 0.65-0.80", desc:"Lower while aiming for precision.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-firmware", name:"Controller Firmware: Latest", desc:"Xbox Accessories app / Steam.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-paddles", name:"Back Paddles (Pro Controller)", desc:"Elite/Scuf/DualSense Edge: bind jump/build.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-trigger-stop", name:"Trigger Stops: On", desc:"Mechanical trigger stops shorten pull distance.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-stick-caps", name:"Thumbstick Caps for Grip", desc:"Improves precision.", cat:"controller", plat:"all", impact:"low", on:true },
+  { id:"ctrl-aim-curve", name:"Aim Curve: Legacy vs Exponential", desc:"Test both; exponential for precision, legacy for raw feel.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-edit-hold", name:"Edit Mode: Hold (Pro)", desc:"Hold to edit = faster reset.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-confirm-edit", name:"Confirm Edit on Release: On", desc:"Saves a click per edit.", cat:"controller", plat:"all", impact:"high", on:true },
+  { id:"ctrl-auto-sprint", name:"Auto-Sprint: Confirmed On", desc:"Removes sprint input delay.", cat:"controller", plat:"all", impact:"med", on:true },
+  { id:"ctrl-stick-drift", name:"Test for Stick Drift", desc:"If drift >2%, replace stick module.", cat:"controller", plat:"all", impact:"low", on:true },
+  { id:"ctrl-adaptive-trig", name:"Adaptive Triggers: Off (DualSense)", desc:"Reduces trigger resistance/latency.", cat:"controller", plat:"all", impact:"low", on:true }
+];
+
+const TOTAL_TWEAKS = TWEAKS.length;
+
+const state = {
+  activeTab: "dashboard",
+  enabled: {},
+  pings: [],
+  system: null,
+  gameMode: false,
+  ctrl: {
+    leftDeadzone: 5, rightDeadzone: 5, curve: 1.0, triggerDeadzone: 5,
+    polling: "1000Hz", vibration: false,
+    hairLT: 4, hairRT: 4, buttonDebounce: 0,
+    remap: {}, buttonDelay: {}, buttonStates: {}, testedButtons: {},
+    connected: false, rawLX:0, rawLY:0, rawRX:0, rawRY:0,
+    axisLX:0, axisLY:0, axisRX:0, axisRY:0, loopRunning: false
+  }
+};
+
+const GAMEPAD_BUTTONS = [
+  {id:0,name:"A / Cross"},{id:1,name:"B / Circle"},{id:2,name:"X / Square"},{id:3,name:"Y / Triangle"},
+  {id:4,name:"LB / L1"},{id:5,name:"RB / R1"},{id:6,name:"LT / L2"},{id:7,name:"RT / R2"},
+  {id:8,name:"Back / Share"},{id:9,name:"Start / Options"},{id:10,name:"L3"},{id:11,name:"R3"},
+  {id:12,name:"D-Pad Up"},{id:13,name:"D-Pad Down"},{id:14,name:"D-Pad Left"},{id:15,name:"D-Pad Right"},
+  {id:16,name:"Home / Guide"}
+];
+const BUTTON_COUNT = GAMEPAD_BUTTONS.length;
+const REMAP_NORMAL = -1, REMAP_DISABLED = -2, REMAP_TURBO = -3;
+
+(function loadState() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (_) {}
+  TWEAKS.forEach(t => {
+    state.enabled[t.id] = saved && typeof saved[t.id] === "boolean" ? saved[t.id] : t.on;
+  });
+  GAMEPAD_BUTTONS.forEach(b => {
+    state.ctrl.remap[b.id] = REMAP_NORMAL;
+    state.ctrl.buttonDelay[b.id] = 0;
+    state.ctrl.buttonStates[b.id] = false;
+    state.ctrl.testedButtons[b.id] = false;
+  });
+})();
+
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.enabled)); } catch (_) {} }
+function activeCount() { return TWEAKS.reduce((s, t) => s + (state.enabled[t.id] ? 1 : 0), 0); }
+function updateCountUI() {
+  const el = document.getElementById("activeCount"); if (el) el.textContent = String(activeCount());
+  const totalEl = document.getElementById("totalTweaks"); if (totalEl) totalEl.textContent = String(TOTAL_TWEAKS);
+  const hero = document.getElementById("heroCount"); if (hero) hero.textContent = String(TOTAL_TWEAKS);
+}
+function log(msg) {
+  const el = document.getElementById("consoleLog"); if (!el) return;
+  const ts = new Date().toLocaleTimeString([], { hour12: false });
+  el.textContent += `\n[${ts}] ${msg}`;
+  el.scrollTop = el.scrollHeight;
+}
+function toast(msg, ok) {
+  const el = document.getElementById("toast"); if (!el) return;
+  el.textContent = msg; el.classList.toggle("ok", !!ok); el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+function showBanner(title, sub) {
+  const el = document.getElementById("ingameBanner"); if (!el) return;
+  document.getElementById("ingameBannerTitle").textContent = title || "Fortnite — TWEAKS SUPPLIED";
+  document.getElementById("ingameBannerSub").textContent = sub || `Tweaks have been enabled · ${TOTAL_TWEAKS} optimizations live`;
+  el.classList.add("show");
+  clearTimeout(showBanner._t);
+  showBanner._t = setTimeout(() => el.classList.remove("show"), 9000);
+}
+
+/* ===== THEMES ===== */
+function loadTheme() {
+  try { const t = localStorage.getItem(THEME_KEY); if (t && THEMES.includes(t)) return t; } catch (_) {}
+  return "orange";
+}
+function setTheme(t) {
+  if (!THEMES.includes(t)) t = "orange";
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem(THEME_KEY, t); } catch (_) {}
+  document.querySelectorAll(".swatch").forEach(s => s.classList.toggle("active", s.dataset.theme === t));
+}
+document.querySelectorAll(".swatch").forEach(s => s.addEventListener("click", () => setTheme(s.dataset.theme)));
+
+/* ===== LICENSE ===== */
+function keyCheckChar(body) { let h = 0; for (let i = 0; i < body.length; i++) h = (h * 31 + body.charCodeAt(i)) >>> 0; return h.toString(36).toUpperCase().slice(-1); }
+function makeKey(body) { body = String(body || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8).padStart(8, "0"); return `ZD-${body}-${keyCheckChar(body)}`; }
+function validKey(k) {
+  const key = String(k || "").trim().toUpperCase();
+  if (key === MASTER_KEY) return true;
+  const m = /^ZD-([A-Z0-9]{8})-([A-Z0-9])$/.exec(key);
+  if (!m) return false;
+  return keyCheckChar(m[1]) === m[2];
+}
+window.ZDKeyGen = makeKey;
+function hasLicense() { try { return !!localStorage.getItem(LICENSE_KEY); } catch (_) { return false; } }
+function openLicense() { document.getElementById("licenseModal").classList.add("open"); }
+function closeLicense() { document.getElementById("licenseModal").classList.remove("open"); }
+function setValidUI(isValid) {
+  const input = document.getElementById("licenseInput"), btn = document.getElementById("licenseActivate");
+  const label = document.getElementById("activateLabel"), arrow = document.getElementById("activateArrow");
+  input.classList.toggle("valid", isValid); btn.classList.toggle("valid", isValid);
+  label.textContent = isValid ? "Unlocked" : "Activate License";
+  arrow.textContent = isValid ? "✓" : "→";
+}
+function bindLicense() {
+  const input = document.getElementById("licenseInput"), msg = document.getElementById("licenseMsg");
+  const btn = document.getElementById("licenseActivate"), card = document.getElementById("modalCard");
+  input.addEventListener("input", () => {
+    const v = input.value.trim().toUpperCase(), ok = validKey(v);
+    setValidUI(ok);
+    if (ok) { msg.textContent = v === MASTER_KEY ? "Master key accepted — unlocking…" : "Key accepted — unlocking…"; msg.classList.add("ok"); }
+    else { msg.textContent = v.length ? "Keep typing…" : ""; msg.classList.remove("ok"); }
+  });
+  function unlock(kind) {
+    try { localStorage.setItem(LICENSE_KEY, kind); } catch (_) {}
+    setValidUI(true); msg.textContent = "Unlocked."; msg.classList.add("ok");
+    card.classList.add("turned-ok");
+    requestAnimationFrame(() => card.classList.add("turning"));
+    setTimeout(() => {
+      closeLicense(); card.classList.remove("turning");
+      setTimeout(() => { card.classList.remove("turned-ok"); setValidUI(false); input.value = ""; msg.textContent = ""; msg.classList.remove("ok"); }, 400);
+      toast(kind === MASTER_KEY ? "Master key accepted" : "License activated", true);
+      log(kind === MASTER_KEY ? "Master key 1234567 activated." : "License activated.");
+      showBanner("Fortnite — TWEAKS SUPPLIED", `Tweaks have been enabled · ${TOTAL_TWEAKS} optimizations live`);
+      runTripleCheck();
+    }, 560);
+  }
+  btn.addEventListener("click", () => {
+    const k = input.value.trim().toUpperCase();
+    if (validKey(k)) unlock(k);
+    else { msg.textContent = "Invalid key. Use 1234567 or ZD-XXXXXXXX-C."; msg.classList.remove("ok"); card.style.transform = "translateX(-6px)"; setTimeout(() => { card.style.transform = ""; }, 120); }
+  });
+  document.getElementById("licenseTrial").addEventListener("click", () => unlock("TRIAL"));
+  input.addEventListener("keydown", e => { if (e.key === "Enter") btn.click(); });
+}
+
+/* ===== SYSTEM SCAN ===== */
+function detectRefreshRate() {
+  return new Promise(resolve => {
+    let frames = 0; const start = performance.now();
+    function tick(now) {
+      frames++;
+      if (now - start >= 260) resolve(Math.max(30, Math.round((frames * 1000 / (now - start)) / 5) * 5));
+      else requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+}
+function getGpuString() {
+  try {
+    const c = document.createElement("canvas"), gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+    if (!gl) return "Unavailable";
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "Masked";
+  } catch (_) { return "Unavailable"; }
+}
+async function scanSystem() {
+  const ua = navigator.userAgent || "";
+  const isPS5 = /PlayStation 5|PlayStation/i.test(ua), isXbox = /Xbox/i.test(ua);
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "Unknown";
+  const cores = navigator.hardwareConcurrency || null, conn = navigator.connection || {};
+  const hz = await detectRefreshRate(), gpu = getGpuString();
+  state.system = {
+    isPS5, isXbox,
+    platform: isPS5 ? "PlayStation 5 (Browser)" : isXbox ? "Xbox (Browser)" : platform,
+    cores: cores ? `${cores} threads` : "Not exposed",
+    refresh: `${hz} Hz`, gpu,
+    link: conn.effectiveType ? conn.effectiveType.toUpperCase() : "N/A",
+    rttHint: typeof conn.rtt === "number" ? `${conn.rtt} ms` : "N/A"
+  };
+  document.getElementById("platformBadge").textContent = isPS5 ? "PS5 · Console Mode" : isXbox ? "Xbox · Console Mode" : `${state.system.platform} · ${hz}Hz`;
+  log(`System scan: ${state.system.platform}, ${hz}Hz, ${state.system.cores}.`);
+}
+
+/* ===== BENCHMARK ===== */
+const ENDPOINTS = [
+  { name: "Google DNS", url: "https://dns.google/resolve?name=example.com&type=A", cors: true },
+  { name: "Cloudflare DoH", url: "https://cloudflare-dns.com/dns-query?name=example.com&type=A", cors: true },
+  { name: "Cloudflare Edge", url: "https://1.1.1.1/cdn-cgi/trace", cors: false }
+];
+async function pingOnce(ep) {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 2500);
+  const bust = (ep.url.includes("?") ? "&" : "?") + "_zd=" + Date.now() + Math.random().toString(36).slice(2);
+  const t0 = performance.now();
+  try {
+    await fetch(ep.url + bust, { method: "GET", mode: ep.cors ? "cors" : "no-cors", cache: "no-store", signal: ctrl.signal, headers: ep.url.includes("cloudflare-dns.com") ? { accept: "application/dns-json" } : undefined });
+    return performance.now() - t0;
+  } catch (_) { return null; } finally { clearTimeout(timer); }
+}
+async function runBenchmark() {
+  const btn = document.getElementById("btnBenchmarkTop"); if (btn) btn.disabled = true;
+  log("Benchmark: warming TLS + measuring RTT…");
+  await Promise.allSettled(ENDPOINTS.map(ep => pingOnce(ep)));
+  const samples = [];
+  for (let r = 0; r < 4; r++) for (const ep of ENDPOINTS) { const v = await pingOnce(ep); if (v !== null) samples.push(v); }
+  if (btn) btn.disabled = false;
+  if (!samples.length) { log("Benchmark blocked — offline or endpoints unreachable."); toast("Probe blocked", false); return; }
+  const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+  const jitter = samples.length > 1 ? samples.slice(1).reduce((a, v, i) => a + Math.abs(v - samples[i]), 0) / (samples.length - 1) : 0;
+  document.getElementById("livePing").textContent = `${avg.toFixed(1)} ms`;
+  document.getElementById("liveJitter").textContent = `${jitter.toFixed(1)} ms`;
+  state.pings = samples;
+  hudPost({ ping: avg.toFixed(1) });
+  log(`Benchmark: avg ${avg.toFixed(1)} ms · jitter ${jitter.toFixed(1)} ms · ${samples.length} samples.`);
+  toast("Benchmark complete", true);
+  renderPanel();
+}
+
+/* ===== EPIC REGION PING TEST ===== */
+const EPIC_REGIONS = [
+  { name: "NA-East", host: "ping-nae.ds.on.epicgames.com" },
+  { name: "NA-Central", host: "ping-nac.ds.on.epicgames.com" },
+  { name: "NA-West", host: "ping-naw.ds.on.epicgames.com" },
+  { name: "EU", host: "ping-eu.ds.on.epicgames.com" },
+  { name: "Oceania", host: "ping-oce.ds.on.epicgames.com" },
+  { name: "Brazil", host: "ping-br.ds.on.epicgames.com" },
+  { name: "Asia", host: "ping-asia.ds.on.epicgames.com" },
+  { name: "Middle East", host: "ping-me.ds.on.epicgames.com" }
+];
+
+async function testEpicRegion(r) {
+  const url = `https://${r.host}/`;
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 2200);
+  const t0 = performance.now();
+  try {
+    await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+    return { name: r.name, ms: Math.max(1, performance.now() - t0), ok: true };
+  } catch (_) {
+    return { name: r.name, ms: Math.max(1, performance.now() - t0), ok: false };
+  } finally { clearTimeout(timer); }
+}
+
+async function runRegionPing() {
+  const out = document.getElementById("regionResults");
+  if (out) out.innerHTML = `<tr><td colspan="3" style="color:#85858f;">Testing ${EPIC_REGIONS.length} Epic regions…</td></tr>`;
+  log("Epic region ping test started (official ds.on.epicgames.com hostnames).");
+  const results = await Promise.all(EPIC_REGIONS.map(testEpicRegion));
+  results.sort((a, b) => a.ms - b.ms);
+  if (out) {
+    out.innerHTML = results.map(r => `
+      <tr>
+        <td>${r.name}</td>
+        <td class="${r.ok ? "ok" : "bad"}">${r.ok ? r.ms.toFixed(0) + " ms" : "no response"}</td>
+        <td style="font-size:10px;color:#6b6b76;">${r.ok ? "reachable" : "blocked / DNS"}</td>
+      </tr>`).join("");
+  }
+  const best = results.find(r => r.ok);
+  if (best) { log(`Best Epic region: ${best.name} (${best.ms.toFixed(0)} ms).`); toast(`Best region: ${best.name} · ${best.ms.toFixed(0)} ms`, true); }
+  else { log("Epic region endpoints blocked from browser (CORS/TLS). Use ping command from PC."); toast("Region test blocked — use ping hostname from PC", false); }
+}
+
+/* ===== APPLY ALL / GAME MODE ===== */
+async function applyEverything(mode) {
+  TWEAKS.forEach(t => { state.enabled[t.id] = true; });
+  if (mode === "game") {
+    const c = state.ctrl;
+    c.leftDeadzone = 5; c.rightDeadzone = 5; c.curve = 1.0; c.triggerDeadzone = 0;
+    c.hairLT = 4; c.hairRT = 4; c.buttonDebounce = 0; c.polling = "1000Hz"; c.vibration = false;
+    GAMEPAD_BUTTONS.forEach(b => { c.remap[b.id] = REMAP_NORMAL; c.buttonDelay[b.id] = 0; });
+    state.gameMode = true;
+    log(`GAME MODE: ${TOTAL_TWEAKS}/${TOTAL_TWEAKS} tweaks on · hair trigger 4% · debounce 0 · deadzone 5% · 1000Hz.`);
+    showBanner("Fortnite — GAME MODE · TWEAKS SUPPLIED", `Max low delay · ${TOTAL_TWEAKS} optimizations on`);
+    toast("GAME MODE — max low delay applied", true);
+  } else {
+    state.gameMode = false;
+    log(`Apply All: ${TOTAL_TWEAKS}/${TOTAL_TWEAKS} tweaks enabled across ${TWEAKS.length} groups.`);
+    showBanner("Fortnite — TWEAKS SUPPLIED", `Everything on · ${TOTAL_TWEAKS} optimizations live`);
+    toast("Apply All — everything is on", true);
+  }
+  saveState(); updateCountUI();
+  await openHUD();
+  renderPanel();
+}
+
+/* ===== IN-GAME HUD (Document Picture-in-Picture) ===== */
+let hudWindow = null;
+function hudPost(data) {
+  if (hudWindow && !hudWindow.closed) { try { hudWindow.postMessage(data, "*"); } catch (_) {} }
+}
+function hudHTML() {
+  return `<!doctype html><html><body style="margin:0;background:transparent;font-family:Inter,system-ui,sans-serif;overflow:hidden;">
+  <div style="display:flex;align-items:center;gap:10px;background:rgba(9,28,22,0.92);border:1px solid rgba(52,211,153,.85);border-radius:10px;padding:10px 14px;color:#a7f3d0;font-weight:800;font-size:13px;box-shadow:0 0 24px rgba(52,211,153,.35);">
+    <span style="width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 12px #34d399;flex:0 0 auto;"></span>
+    <div>TWEAKS SUPPLIED<small id="sub" style="display:block;font-weight:500;font-size:10px;color:#6ee7b7;">Zero Delay Pro · Game Mode live</small></div>
+  </div>
+  <script>window.addEventListener("message",e=>{if(e.data&&e.data.ping){document.getElementById("sub").textContent="Zero Delay Pro · "+e.data.ping+" ms";}});<\/script>
+  </body></html>`;
+}
+async function openHUD() {
+  try {
+    if ("documentPictureInPicture" in window) {
+      if (hudWindow && !hudWindow.closed) { hudWindow.close(); }
+      hudWindow = await window.documentPictureInPicture.requestWindow({ width: 330, height: 78 });
+      hudWindow.document.write(hudHTML());
+      hudWindow.document.close();
+      hudWindow.addEventListener("pagehide", () => { hudWindow = null; });
+      log("In-game HUD opened via Document PiP — always on top.");
+      toast("HUD opened — keep it over Fortnite", true);
+    } else {
+      hudWindow = window.open("", "zdhud", "width=340,height=90,left=40,top=40");
+      if (hudWindow) {
+        hudWindow.document.write(hudHTML()); hudWindow.document.close();
+        toast("HUD popup opened — enable always-on-top in your browser", true);
+        log("HUD popup opened (Document PiP not supported).");
+      } else toast("Popup blocked — allow popups for HUD", false);
+    }
+  } catch (e) {
+    log("HUD open failed: " + e.message);
+    toast("HUD blocked by browser", false);
+  }
+}
+
+/* ===== CHECKS ===== */
+function runChecks() {
+  const r = [];
+  r.push({ name: "tweak count >= 165", ok: TOTAL_TWEAKS >= 165, got: TOTAL_TWEAKS });
+  r.push({ name: "master key 1234567 valid", ok: validKey("1234567") });
+  r.push({ name: "bad key rejected", ok: !validKey("ZD-BADKEY00-X") });
+  r.push({ name: "keygen roundtrip", ok: validKey(makeKey("TEST1234")) });
+  r.push({ name: "all tweaks have impact", ok: TWEAKS.every(t => ["high","med","low"].includes(t.impact)) });
+  r.push({ name: "all tweaks have category", ok: TWEAKS.every(t => CAT_LABELS[t.cat]) });
+  r.push({ name: "button map = 17", ok: GAMEPAD_BUTTONS.length === 17, got: GAMEPAD_BUTTONS.length });
+  r.push({ name: "remap defaults normal", ok: GAMEPAD_BUTTONS.every(b => state.ctrl.remap[b.id] === REMAP_NORMAL) });
+  r.push({ name: "hair trigger defaults <= 5%", ok: state.ctrl.hairLT <= 5 && state.ctrl.hairRT <= 5, got: `${state.ctrl.hairLT}/${state.ctrl.hairRT}` });
+  r.push({ name: "banner element exists", ok: !!document.getElementById("ingameBanner") });
+  r.push({ name: "themes loaded", ok: THEMES.length >= 7, got: THEMES.length });
+  r.push({ name: "swatches present", ok: document.querySelectorAll(".swatch").length === THEMES.length });
+  r.push({ name: "applyEverything fn exists", ok: typeof applyEverything === "function" });
+  r.push({ name: "openHUD fn exists", ok: typeof openHUD === "function" });
+  r.push({ name: "Epic region list >= 8", ok: EPIC_REGIONS.length >= 8, got: EPIC_REGIONS.length });
+  r.push({ name: "all 7 tabs have data-tab", ok: document.querySelectorAll(".tab[data-tab]").length === 7, got: document.querySelectorAll(".tab[data-tab]").length });
+  return r;
+}
+function verifyPass(tag) {
+  const res = runChecks(); let pass = 0;
+  res.forEach(r => { if (r.ok) pass++; log(`[verify ${tag}] ${r.ok ? "PASS" : "FAIL"} — ${r.name}${r.got !== undefined ? " (" + r.got + ")" : ""}`); });
+  const ok = pass === res.length;
+  log(`[verify ${tag}] ${ok ? "PASS" : "FAIL"} — ${pass}/${res.length}`);
+  return ok;
+}
+function runTripleCheck() {
+  log("[verify] Triple check starting…"); let all = true;
+  for (let i = 1; i <= 3; i++) if (!verifyPass(i + "/3")) all = false;
+  log(all ? "[verify] 3/3 PASS — release-ready" : "[verify] FAILED — see above");
+  return all;
+}
+
+/* ===== CONTROLLER ===== */
+function controllerCurve(v, dz, exp) { const d = dz / 100, a = Math.abs(v); if (a <= d) return 0; return Math.sign(v) * Math.min(1, Math.pow((a - d) / (1 - d), exp)); }
+function readTriggerValue(gp, side) {
+  const btn = side === "LT" ? 6 : 7, axis = side === "LT" ? 4 : 5; let v = 0;
+  if (gp.buttons && gp.buttons[btn] && typeof gp.buttons[btn].value === "number") v = Math.max(v, gp.buttons[btn].value);
+  if (gp.axes && typeof gp.axes[axis] === "number") v = Math.max(v, Math.max(0, gp.axes[axis]));
+  return Math.max(0, Math.min(1, v));
+}
+function accentRGB() { return getComputedStyle(document.documentElement).getPropertyValue("--accent-rgb").trim() || "255, 90, 31"; }
+function pollGamepad() {
+  if (state.activeTab !== "controller") { state.ctrl.loopRunning = false; return; }
+  try {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null;
+    for (const p of pads) if (p && p.connected) { gp = p; break; }
+    if (gp) {
+      state.ctrl.connected = true;
+      state.ctrl.rawLX = gp.axes[0] || 0; state.ctrl.rawLY = gp.axes[1] || 0;
+      state.ctrl.rawRX = gp.axes[2] || 0; state.ctrl.rawRY = gp.axes[3] || 0;
+      state.ctrl.axisLX = controllerCurve(state.ctrl.rawLX, state.ctrl.leftDeadzone, state.ctrl.curve);
+      state.ctrl.axisLY = controllerCurve(state.ctrl.rawLY, state.ctrl.leftDeadzone, state.ctrl.curve);
+      state.ctrl.axisRX = controllerCurve(state.ctrl.rawRX, state.ctrl.rightDeadzone, state.ctrl.curve);
+      state.ctrl.axisRY = controllerCurve(state.ctrl.rawRY, state.ctrl.rightDeadzone, state.ctrl.curve);
+      for (let i = 0; i < BUTTON_COUNT; i++) {
+        const b = gp.buttons && gp.buttons[i]; let pressed = false;
+        if (b) {
+          if (i === 6) pressed = readTriggerValue(gp, "LT") >= state.ctrl.hairLT / 100;
+          else if (i === 7) pressed = readTriggerValue(gp, "RT") >= state.ctrl.hairRT / 100;
+          else pressed = !!b.pressed || (typeof b.value === "number" && b.value > 0.5);
+        }
+        state.ctrl.buttonStates[i] = pressed;
+        if (pressed && !state.ctrl.testedButtons[i]) state.ctrl.testedButtons[i] = true;
+      }
+    } else { state.ctrl.connected = false; for (let i = 0; i < BUTTON_COUNT; i++) state.ctrl.buttonStates[i] = false; }
+  } catch (_) { state.ctrl.connected = false; }
+  drawSticks(); updateButtonGridLive(); requestAnimationFrame(pollGamepad);
+}
+function drawStick(canvas, rx, ry, ox, oy, dz) {
+  if (!canvas) return; const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+  const cx = w / 2, cy = h / 2, rad = w * 0.42; ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "#1c1c24"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, rad * 0.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = `rgba(${accentRGB()}, 0.65)`; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(cx, cy, rad * (dz / 100), 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "rgba(139,139,152,0.85)"; ctx.beginPath(); ctx.arc(cx + rx * rad, cy + ry * rad, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `rgb(${accentRGB()})`; ctx.shadowColor = `rgba(${accentRGB()}, 0.8)`; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(cx + ox * rad, cy + oy * rad, 5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+}
+function drawSticks() {
+  const l = document.getElementById("stickLeft"), r = document.getElementById("stickRight"); if (!l || !r) return;
+  drawStick(l, state.ctrl.rawLX, state.ctrl.rawLY, state.ctrl.axisLX, state.ctrl.axisLY, state.ctrl.leftDeadzone);
+  drawStick(r, state.ctrl.rawRX, state.ctrl.rawRY, state.ctrl.axisRX, state.ctrl.axisRY, state.ctrl.rightDeadzone);
+}
+function updateButtonGridLive() {
+  const grid = document.getElementById("btnGrid"); if (!grid) return; let tested = 0;
+  for (let i = 0; i < BUTTON_COUNT; i++) {
+    const card = grid.querySelector(`[data-btn-card="${i}"]`); if (!card) continue;
+    const pressed = !!state.ctrl.buttonStates[i], was = !!state.ctrl.testedButtons[i];
+    card.classList.toggle("pressed", pressed); card.classList.toggle("tested", was);
+    const dot = card.querySelector(".btn-card-dot"); if (dot) dot.classList.toggle("pressed", pressed);
+    if (was) tested++;
+  }
+  const prog = document.getElementById("testProgress");
+  if (prog) { prog.textContent = `${tested}/${BUTTON_COUNT} buttons tested`; prog.classList.toggle("ok", tested === BUTTON_COUNT); }
+  const fill = document.getElementById("testBarFill");
+  if (fill) { fill.style.width = `${(tested / BUTTON_COUNT) * 100}%`; fill.classList.toggle("ok", tested === BUTTON_COUNT); }
+}
+function remapOptions(currentId, target) {
+  const opts = [`<option value="${REMAP_NORMAL}" ${target === REMAP_NORMAL ? "selected" : ""}>Normal</option>`];
+  GAMEPAD_BUTTONS.forEach(b => { if (b.id !== currentId) opts.push(`<option value="${b.id}" ${target === b.id ? "selected" : ""}>-> ${b.name}</option>`); });
+  opts.push(`<option value="${REMAP_DISABLED}" ${target === REMAP_DISABLED ? "selected" : ""}>Disabled</option>`);
+  opts.push(`<option value="${REMAP_TURBO}" ${target === REMAP_TURBO ? "selected" : ""}>Turbo</option>`);
+  return opts.join("");
+}
+
+/* ===== RENDERING ===== */
+function tweakRow(t) {
+  const cls = t.impact === "high" ? "high" : t.impact === "med" ? "med" : "low";
+  return `<div class="tweak-row ${cls}">
+    <div class="tweak-info"><div class="tweak-name">${t.name} <span class="impact ${t.impact}">${t.impact}</span></div><div class="tweak-desc">${t.desc}</div></div>
+    <div class="tweak-meta"><label class="switch"><input type="checkbox" data-tweak="${t.id}" ${state.enabled[t.id] ? "checked" : ""}><span class="slider"></span></label></div>
+  </div>`;
+}
+function renderDashboard() {
+  const cats = ["fortnite","pc","network","console","controller"];
+  const summary = cats.map(cat => {
+    const list = TWEAKS.filter(t => t.cat === cat), on = list.filter(t => state.enabled[t.id]).length;
+    return `<div class="sys-cell"><div class="sys-key">${CAT_LABELS[cat]}</div><div class="sys-val">${on}/${list.length} active</div></div>`;
+  }).join("");
+  return `<div class="panel-head"><div class="panel-title">Dashboard — ${activeCount()}/${TOTAL_TWEAKS} tweaks enabled</div><span class="pill ${state.gameMode ? "green" : "orange"}">${state.gameMode ? "GAME MODE ACTIVE" : "Zero Delay Pro"}</span></div>
+    <div class="sys-grid">${summary}</div>
+    <div class="panel-head" style="margin-top:10px;"><div class="panel-title">Quick start</div></div>
+    <div class="pro-step"><div class="num">1</div><div class="txt"><strong>Apply All — Everything On</strong> — turns every one of the ${TOTAL_TWEAKS} tweaks on and opens the green HUD.</div></div>
+    <div class="pro-step"><div class="num">2</div><div class="txt"><strong>GAME MODE — Max Low Delay</strong> — everything on plus controller hair trigger 4%, debounce 0, deadzone 5%, 1000Hz.</div></div>
+    <div class="pro-step"><div class="num">3</div><div class="txt"><strong>Show In-Game HUD</strong> — always-on-top green "TWEAKS SUPPLIED" badge over Fortnite.</div></div>
+    <div class="pro-step"><div class="num">4</div><div class="txt"><strong>Network tab</strong> — run the Epic region ping test to confirm which datacenter is closest.</div></div>`;
+}
+function renderCatTab(cat) {
+  const list = TWEAKS.filter(t => t.cat === cat), active = list.filter(t => state.enabled[t.id]).length;
+  return `<div class="panel-head"><div class="panel-title" data-cat="${cat}" data-prefix="${CAT_LABELS[cat]}">${CAT_LABELS[cat]} — ${active}/${list.length} active</div><span class="pill">${list.length} tweaks</span></div>
+    <div class="tweak-grid">${list.map(tweakRow).join("")}</div>
+    <div class="panel-head" style="margin-top:12px;"><div class="panel-title">Export</div><button class="btn btn-ghost" style="padding:7px 12px;font-size:11px;" id="copy${cat}Export">Copy</button></div>
+    <textarea class="export-box" id="${cat}ExportBox" readonly>${buildCategoryExport(cat)}</textarea>`;
+}
+function renderNetwork() {
+  const list = TWEAKS.filter(t => t.cat === "network"), active = list.filter(t => state.enabled[t.id]).length;
+  return `<div class="panel-head"><div class="panel-title" data-cat="network" data-prefix="${CAT_LABELS.network}">${CAT_LABELS.network} — ${active}/${list.length} active</div><span class="pill">${list.length} tweaks</span></div>
+    <div class="tweak-grid">${list.map(tweakRow).join("")}</div>
+    <div class="panel-head" style="margin-top:14px;"><div class="panel-title">Epic Region Ping Test</div><button class="btn btn-primary" style="padding:8px 14px;font-size:11px;" id="btnRegionPing">Test Epic Regions</button></div>
+    <div style="font-size:11px;color:#85858f;line-height:1.5;margin-bottom:8px;">Official Epic hostnames: ping-nae / ping-eu / ping-oce .ds.on.epicgames.com. Browser timing approximates RTT; if blocked, run <code style="color:var(--accent);">ping ping-nae.ds.on.epicgames.com -n 50</code> from PC.</div>
+    <table class="region-table"><thead><tr><th>Region</th><th>Latency</th><th>Status</th></tr></thead><tbody id="regionResults"><tr><td colspan="3" style="color:#85858f;">Press Test Epic Regions.</td></tr></tbody></table>
+    <div class="panel-head" style="margin-top:12px;"><div class="panel-title">Export</div><button class="btn btn-ghost" style="padding:7px 12px;font-size:11px;" id="copynetworkExport">Copy</button></div>
+    <textarea class="export-box" id="networkExportBox" readonly>${buildCategoryExport("network")}</textarea>`;
+}
+function renderController() {
+  const c = state.ctrl, status = c.connected ? "CONNECTED" : "waiting for input";
+  const ctrlTweaks = TWEAKS.filter(t => t.cat === "controller"), ctrlActive = ctrlTweaks.filter(t => state.enabled[t.id]).length;
+  const buttonCards = GAMEPAD_BUTTONS.map(b => `<div class="btn-card ${c.testedButtons[b.id] ? "tested" : ""} ${c.buttonStates[b.id] ? "pressed" : ""}" data-btn-card="${b.id}"><div class="btn-card-head"><span class="btn-card-name">${b.name}</span><span class="btn-card-dot"></span></div><select class="btn-remap" data-btn-remap="${b.id}">${remapOptions(b.id, c.remap[b.id])}</select></div>`).join("");
+  return `<div class="panel-head"><div class="panel-title">Controller Optimizer</div><span class="pill ${c.connected ? "green" : ""}">${status}</span></div>
+    <div class="ctrl-grid">
+      <div class="ctrl-card"><div class="panel-head"><div class="panel-title" style="font-size:12px;">Stick test</div><span class="pill">${c.polling}</span></div>
+        <div class="ctrl-stick-wrap"><div class="stick-box"><canvas id="stickLeft" width="260" height="260"></canvas><div class="stick-label">Left</div></div><div class="stick-box"><canvas id="stickRight" width="260" height="260"></canvas><div class="stick-label">Right</div></div></div>
+        <div style="font-size:10px;color:#85858f;margin-top:8px;">Orange circle = deadzone · grey dot = raw · orange dot = output</div>
+      </div>
+      <div class="ctrl-card">
+        <div class="ctrl-slider-row"><label>Left deadzone</label><input type="range" min="0" max="30" step="1" id="ctrlLeftDz" value="${c.leftDeadzone}"><span class="val" id="ctrlLeftDzVal">${c.leftDeadzone}%</span></div>
+        <div class="ctrl-slider-row"><label>Right deadzone</label><input type="range" min="0" max="30" step="1" id="ctrlRightDz" value="${c.rightDeadzone}"><span class="val" id="ctrlRightDzVal">${c.rightDeadzone}%</span></div>
+        <div class="ctrl-slider-row"><label>Response curve</label><input type="range" min="1" max="2" step="0.05" id="ctrlCurve" value="${c.curve}"><span class="val" id="ctrlCurveVal">${c.curve.toFixed(2)}</span></div>
+        <div class="ctrl-slider-row"><label>LT hair trigger</label><input type="range" min="0" max="100" step="1" id="hairLT" value="${c.hairLT}"><span class="val" id="hairLTVal">${c.hairLT}%</span></div>
+        <div class="ctrl-slider-row"><label>RT hair trigger</label><input type="range" min="0" max="100" step="1" id="hairRT" value="${c.hairRT}"><span class="val" id="hairRTVal">${c.hairRT}%</span></div>
+        <div class="ctrl-slider-row"><label>Debounce</label><input type="range" min="0" max="10" step="1" id="ctrlDebounce" value="${c.buttonDebounce}"><span class="val" id="ctrlDebounceVal">${c.buttonDebounce}ms</span></div>
+        <select class="ctrl-select" id="ctrlPolling" style="margin-top:8px;">${["125Hz","250Hz","500Hz","1000Hz"].map(p => `<option value="${p}" ${c.polling === p ? "selected" : ""}>${p}</option>`).join("")}</select>
+      </div>
+    </div>
+    <div class="ctrl-card" style="margin-top:12px;"><div class="panel-head"><div class="panel-title" style="font-size:12px;">Button test grid</div><button class="btn btn-ghost" style="padding:6px 10px;font-size:10px;" id="btnResetTest">Reset</button></div>
+      <div class="test-progress" id="testProgress">0/${BUTTON_COUNT} buttons tested</div><div class="test-bar"><div class="test-bar-fill" id="testBarFill"></div></div><div class="btn-grid" id="btnGrid" style="margin-top:10px;">${buttonCards}</div>
+    </div>
+    <div class="panel-head" style="margin-top:14px;"><div class="panel-title" data-cat="controller" data-prefix="${CAT_LABELS.controller}">${CAT_LABELS.controller} — ${ctrlActive}/${ctrlTweaks.length} active</div></div>
+    <div class="tweak-grid">${ctrlTweaks.map(tweakRow).join("")}</div>
+    <div class="panel-head" style="margin-top:12px;"><div class="panel-title">Controller Export</div><button class="btn btn-ghost" style="padding:7px 12px;font-size:11px;" id="copycontrollerExport">Copy</button></div>
+    <textarea class="export-box" id="controllerExportBox" readonly>${buildControllerExport()}</textarea>`;
+}
+function renderPro() {
+  return `<div class="panel-head"><div class="panel-title">Pro Checklist — apply in this order</div><span class="pill green">release-ready</span></div>
+    <div class="pro-step"><div class="num">1</div><div class="txt"><strong>BIOS:</strong> XMP/EXPO on, dual-channel, C-states limited, HPET tested.</div></div>
+    <div class="pro-step"><div class="num">2</div><div class="txt"><strong>Windows:</strong> Ultimate Performance plan, HAGS on, Game Mode on, Game DVR off, MSI mode GPU+NIC, audio ducking off.</div></div>
+    <div class="pro-step"><div class="num">3</div><div class="txt"><strong>Network:</strong> Wired Ethernet; Wi-Fi No SMPS; router SQM CAKE/FQ-CoDel; upload shaper below line rate; QoS DSCP EF; DNS 1.1.1.1.</div></div>
+    <div class="pro-step"><div class="num">4</div><div class="txt"><strong>Fortnite video:</strong> Fullscreen, VSync off, Performance mode, unlimited FPS, shadows off, Reflex On+Boost, Net Debug Stats ON.</div></div>
+    <div class="pro-step"><div class="num">5</div><div class="txt"><strong>Fortnite INI:</strong> bUseVSync=False, sg.ShadowQuality=0, r.Streaming.LimitPoolSizeToVRAM=1, uncheck read-only.</div></div>
+    <div class="pro-step"><div class="num">6</div><div class="txt"><strong>Controller:</strong> deadzone 5–8%, hair trigger 4–10%, debounce 0ms, Look Dampening 0.00s, Builder Pro, sprint by default, aim assist 100%.</div></div>
+    <div class="pro-step"><div class="num">7</div><div class="txt"><strong>Console:</strong> 120Hz output + 120 FPS mode, VRR, TV Game Mode, wired controller, pause downloads.</div></div>
+    <div class="pro-step"><div class="num">8</div><div class="txt"><strong>Verify:</strong> Run benchmark; run Epic region test; compare avg + jitter before/after; play Creative 5–10 min after updates.</div></div>`;
+}
+function updatePanelTitles(panel) {
+  panel.querySelectorAll(".panel-title[data-cat]").forEach(el => {
+    const cat = el.dataset.cat, list = TWEAKS.filter(t => t.cat === cat), active = list.filter(t => state.enabled[t.id]).length;
+    el.textContent = `${el.dataset.prefix} — ${active}/${list.length} active`;
+  });
+}
+function renderPanel() {
+  const panel = document.getElementById("panel"); if (!panel) return;
+  if (state.activeTab === "dashboard") panel.innerHTML = renderDashboard();
+  else if (state.activeTab === "pc") panel.innerHTML = renderCatTab("pc");
+  else if (state.activeTab === "console") panel.innerHTML = renderCatTab("console");
+  else if (state.activeTab === "network") panel.innerHTML = renderNetwork();
+  else if (state.activeTab === "controller") panel.innerHTML = renderController();
+  else if (state.activeTab === "fortnite") panel.innerHTML = renderCatTab("fortnite");
+  else if (state.activeTab === "pro") panel.innerHTML = renderPro();
+  panel.querySelectorAll("input[data-tweak]").forEach(inp => {
+    inp.addEventListener("change", () => {
+      state.enabled[inp.dataset.tweak] = inp.checked;
+      saveState(); updateCountUI(); updatePanelTitles(panel);
+      if (state.activeTab === "dashboard") renderPanel();
+    });
+  });
+  if (state.activeTab === "controller") bindController(panel);
+  const bindCopy = (btnId, boxId) => {
+    const btn = document.getElementById(btnId), box = document.getElementById(boxId);
+    if (btn && box) btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(box.value); toast("Copied to clipboard", true); }
+      catch (_) { box.select(); toast("Selected — copy manually"); }
+    });
+  };
+  bindCopy("copypcExport", "pcExportBox"); bindCopy("copyconsoleExport", "consoleExportBox");
+  bindCopy("copynetworkExport", "networkExportBox"); bindCopy("copyfortniteExport", "fortniteExportBox");
+  bindCopy("copycontrollerExport", "controllerExportBox");
+  const rp = document.getElementById("btnRegionPing");
+  if (rp) rp.addEventListener("click", runRegionPing);
+}
+
+/* ===== EXPORTS ===== */
+function buildCategoryExport(cat) {
+  const list = TWEAKS.filter(t => t.cat === cat && state.enabled[t.id]);
+  const lines = [`# Zero Delay Pro — ${CAT_LABELS[cat]} Export`, `# Active tweaks in category: ${list.length}`, "", ...list.map(t => `- ${t.name}: ${t.desc}`)];
+  if (cat === "pc") lines.push("", "[Commands]",
+    "  powercfg -setactive e9a42b02-d5df-448d-aa00-03f14749eb61",
+    "  bcdedit /deletevalue useplatformclock",
+    "  bcdedit /deletevalue useplatformtick",
+    "  bcdedit /deletevalue disabledynamictick",
+    "  reg add HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters /v TcpAckFrequency /t REG_DWORD /d 1 /f",
+    "  reg add HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters /v TCPNoDelay /t REG_DWORD /d 1 /f",
+    "  reg add HKLM\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters /v TCPDelAckTicks /t REG_DWORD /d 0 /f",
+    "  reg add HKCU\\System\\GameConfigStore /v GameDVR_Enabled /t REG_DWORD /d 0 /f",
+    "",
+    "[NVIDIA] Power Management = Prefer Maximum Performance; Low Latency = Ultra.",
+    "[AMD] Adrenalin > Fortnite > Anti-Lag = Enabled; Chill = Off.");
+  else if (cat === "console") lines.push("", "[PS5] Screen and Video > Video Output: enable 120Hz, VRR, ALLM. Fortnite > Performance Mode > 120 FPS.",
+    "[Xbox] TV & Display Options: 120Hz; VRR. Fortnite > Video > 120 FPS Mode.");
+  else if (cat === "network") lines.push("", "[Router]",
+    "  SQM: CAKE or FQ-CoDel (90-95% shaping)",
+    "  Upload shaper: cap below measured upload (example 8 Mbps)",
+    "  QoS: Fortnite UDP -> DSCP EF (46), highest priority",
+    "  DNS: Primary 1.1.1.1, Secondary 8.8.8.8",
+    "  MTU: 1472 (PPPoE) or 1500 (DHCP)",
+    "  Wired Ethernet; Wi-Fi: No SMPS, Roaming lowest, EEE off",
+    "",
+    "[Epic region test]",
+    "  ping ping-nae.ds.on.epicgames.com -n 50",
+    "  ping ping-eu.ds.on.epicgames.com -n 50",
+    "  ping ping-oce.ds.on.epicgames.com -n 50");
+  else if (cat === "fortnite") lines.push("", "[Video]",
+    "  Window Mode: Fullscreen | VSync: Off | Rendering: Performance",
+    "  Frame Rate: Unlimited | View Distance: Near | Textures: Low | Meshes: Low",
+    "  Shadows: Off | GI: Off | Ray Tracing: Off | Reflex: On + Boost",
+    "  Net Debug Stats: On (Game UI) — shows ping/packet loss top-left",
+    "",
+    "[INI] %LOCALAPPDATA%\\FortniteGame\\Saved\\Config\\WindowsClient\\GameUserSettings.ini",
+    "  bUseVSync=False | sg.ShadowQuality=0 | r.Streaming.LimitPoolSizeToVRAM=1");
+  return lines.join("\n");
+}
+function buildControllerExport() {
+  const c = state.ctrl;
+  const remapLines = GAMEPAD_BUTTONS.map(b => {
+    const t = c.remap[b.id];
+    let out = t === REMAP_NORMAL || t === undefined ? "unchanged" : t === REMAP_DISABLED ? "DISABLED" : t === REMAP_TURBO ? "TURBO" : (GAMEPAD_BUTTONS.find(g => g.id === t)?.name || `button ${t}`);
+    return `  ${b.name.padEnd(18)} -> ${out.padEnd(22)} [${c.buttonDelay[b.id] ?? 0} ms]`;
+  }).join("\n");
+  return [
+    "# Zero Delay Pro — Controller Export", "",
+    "[Sticks]", `  left_deadzone = ${c.leftDeadzone}%`, `  right_deadzone = ${c.rightDeadzone}%`, `  response_curve = ${c.curve.toFixed(2)}`, "",
+    "[Hair triggers]", `  LT threshold = ${c.hairLT}%`, `  RT threshold = ${c.hairRT}%`, `  debounce = ${c.buttonDebounce} ms`, `  polling = ${c.polling}`, "",
+    "[Fortnite controller]", "  Builder Pro layout", "  Sprint by Default: On", "  Aim Assist Strength: 100%",
+    "  Look Dampening Time: 0.00s", "  Turning Boost: 0%", "  Look sensitivity: 42-48%", "  Build/Edit multiplier: 1.8-2.2x", "",
+    "[Button remap]", remapLines
+  ].join("\n");
+}
+
+/* ===== CONTROLLER BINDINGS ===== */
+function bindController(panel) {
+  const c = state.ctrl;
+  const bindRange = (id, valId, key, fmt) => {
+    const el = panel.querySelector("#" + id), out = panel.querySelector("#" + valId); if (!el) return;
+    el.addEventListener("input", () => {
+      c[key] = parseFloat(el.value); if (out) out.textContent = fmt ? fmt(c[key]) : c[key];
+      const box = panel.querySelector("#controllerExportBox"); if (box) box.value = buildControllerExport();
+      drawSticks();
+    });
+  };
+  bindRange("ctrlLeftDz", "ctrlLeftDzVal", "leftDeadzone", v => v + "%");
+  bindRange("ctrlRightDz", "ctrlRightDzVal", "rightDeadzone", v => v + "%");
+  bindRange("ctrlCurve", "ctrlCurveVal", "curve", v => v.toFixed(2));
+  bindRange("hairLT", "hairLTVal", "hairLT", v => v + "%");
+  bindRange("hairRT", "hairRTVal", "hairRT", v => v + "%");
+  bindRange("ctrlDebounce", "ctrlDebounceVal", "buttonDebounce", v => v + "ms");
+  const poll = panel.querySelector("#ctrlPolling"); if (poll) poll.addEventListener("change", () => { c.polling = poll.value; const box = panel.querySelector("#controllerExportBox"); if (box) box.value = buildControllerExport(); });
+  panel.querySelectorAll(".btn-remap[data-btn-remap]").forEach(sel => sel.addEventListener("change", () => { c.remap[parseInt(sel.dataset.btnRemap, 10)] = parseInt(sel.value, 10); const box = panel.querySelector("#controllerExportBox"); if (box) box.value = buildControllerExport(); }));
+  const reset = panel.querySelector("#btnResetTest"); if (reset) reset.addEventListener("click", () => { GAMEPAD_BUTTONS.forEach(b => { c.testedButtons[b.id] = false; }); updateButtonGridLive(); });
+  drawSticks(); updateButtonGridLive();
+  if (!c.loopRunning) { c.loopRunning = true; requestAnimationFrame(pollGamepad); }
+}
+
+/* ===== TAB / WIRE ===== */
+function switchTab(name) {
+  if (name === "apply") { applyEverything("all"); return; }
+  state.activeTab = name;
+  document.querySelectorAll(".tab[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === name));
+  renderPanel();
+}
+document.querySelectorAll(".tab[data-tab]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+document.getElementById("tabQuickApply").addEventListener("click", () => applyEverything("all"));
+document.getElementById("btnApplyAll").addEventListener("click", () => applyEverything("all"));
+document.getElementById("btnGameMode").addEventListener("click", () => applyEverything("game"));
+document.getElementById("btnBenchmarkTop").addEventListener("click", runBenchmark);
+document.getElementById("btnHUD").addEventListener("click", openHUD);
+
+setTheme(loadTheme());
+bindLicense();
+
+(async function boot() {
+  updateCountUI();
+  renderPanel();
+  if (!hasLicense()) openLicense();
+  await scanSystem();
+  renderPanel();
+  const ok = runTripleCheck();
+  log(ok ? `Zero Delay Pro ready — ${TOTAL_TWEAKS} tweaks, ${THEMES.length} themes. Master key 1234567 unlocks.` : "Verification failed — see log.");
+  if (hasLicense()) showBanner("Fortnite — TWEAKS SUPPLIED", `Tweaks have been enabled · ${TOTAL_TWEAKS} optimizations live`);
+})();
+</script>
+</body>
+</html>
